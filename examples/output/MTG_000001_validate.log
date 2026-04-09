@@ -1,0 +1,46 @@
+MilTaskGraph Validation Report
+Sample: MTG_000001
+Date: 2026-04-09T10:43:52.809709
+============================================================
+
+[Input Stats]
+  Events: 8
+  Relations: 9
+  Segments: 3
+  Entities: 8
+
+[Derived Stats]
+  num_fleets: 3
+  num_segments: 3
+  num_solo_segments: 3
+  num_coalition_segments: 0
+  num_global_segments: 0
+  num_events: 8
+  num_nodes: 8
+  num_edges: 9
+  max_segment_depth: 1
+  dag_width: 2
+  dag_depth: 4
+
+[Graph Gold]
+  Nodes: 8
+  Edges: 9
+  Is DAG: True
+  Sources: 3
+  Sinks: 1
+
+[Constraints]
+  Total: 11
+  precedence: 7
+  trigger: 3
+  sync_arrival: 1
+
+[Verification]
+  Satisfiable: True
+  Critical Path: ['N1', 'N2', 'N3', 'N8']
+
+[Warnings]
+  None
+
+[Errors]
+  None

@@ -1,0 +1,414 @@
+sample_id: MTG_000001
+meta:
+  dataset: MilTaskGraph
+  version: v1.0
+  split: seed_manual
+  domain: multi_uav
+  language: zh
+  source:
+    type: manual_designed
+    author: researcher_name
+  difficulty:
+    level: medium
+    num_fleets: 3
+    num_segments: 3
+    num_solo_segments: 3
+    num_coalition_segments: 0
+    num_global_segments: 0
+    num_events: 8
+    num_nodes: 8
+    num_edges: 9
+    max_segment_depth: 1
+    dag_width: 2
+    dag_depth: 4
+  phenomena:
+  - multi_subject
+  - conditional_trigger
+  - sync_arrival
+  - cross_sentence_coreference
+  tags:
+    scenario_type: lure_and_strike
+    benchmark_role: both
+input:
+  instruction_raw: '蓝方分为三股力量。编队1和编队2分别从西北、东北方向出发，
+
+    朝红方HQ快速突袭，任务是消耗红方防守无人机并将大股部队吸引到北面。
+
+    如果红方出动数量不足则持续盘旋绕行；当红方有超过30架无人机前出
+
+    北面反制时，编队3从南面快速出发，以几乎同时到达的方式进攻红方HQ。
+
+    '
+  instruction_normalized: 'fleet_1 从 northwest_base 飞往 HQ_north 执行诱饵任务；
+
+    fleet_2 从 northeast_base 飞往 HQ_north 执行诱饵任务；
+
+    若 red_count < 30，fleet_1 与 fleet_2 在 HQ_north 持续盘旋；
+
+    当 red_count >= 30 时，fleet_1 与 fleet_2 转入对 HQ 佯攻，
+
+    fleet_3 从 south_base 出发攻击 HQ，三编队近同时到达 HQ。
+
+    '
+grounding:
+  entities:
+  - id: fleet_1
+    type: fleet
+    mentions:
+    - 编队1
+    - 第一股
+  - id: fleet_2
+    type: fleet
+    mentions:
+    - 编队2
+    - 第二股
+  - id: fleet_3
+    type: fleet
+    mentions:
+    - 编队3
+    - 第三股
+    - 南面无人机编队
+  - id: HQ
+    type: target
+    mentions:
+    - 红方HQ
+    - HQ
+  - id: HQ_north
+    type: waypoint
+    mentions:
+    - 北面
+    - HQ北侧
+  - id: northwest_base
+    type: base
+    mentions:
+    - 西北方向
+  - id: northeast_base
+    type: base
+    mentions:
+    - 东北方向
+  - id: south_base
+    type: base
+    mentions:
+    - 南面
+  aliases:
+  - alias: 大股部队
+    canonical: red_main_force
+  coreference:
+  - mention: 两个编队
+    refer_to:
+    - fleet_1
+    - fleet_2
+    type: collective
+  condition_slots:
+  - cond_id: CND1
+    expression_nl: 红方出动数量不足
+    normalized_expr: red_count < 30
+  - cond_id: CND2
+    expression_nl: 红方超过30架无人机前出北面
+    normalized_expr: red_count >= 30
+  quantitative_slots:
+  - name: red_count_threshold
+    value: 30
+    unit: uav
+atomic_events:
+- event_id: E1
+  type: move
+  executor: fleet_1
+  action: fly_to
+  target: HQ_north
+- event_id: E2
+  type: hold
+  executor: fleet_1
+  action: loiter
+  target: HQ_north
+  condition: red_count < 30
+- event_id: E3
+  type: feint_attack
+  executor: fleet_1
+  action: attack
+  target: HQ
+  trigger: red_count >= 30
+- event_id: E4
+  type: move
+  executor: fleet_2
+  action: fly_to
+  target: HQ_north
+- event_id: E5
+  type: hold
+  executor: fleet_2
+  action: loiter
+  target: HQ_north
+  condition: red_count < 30
+- event_id: E6
+  type: feint_attack
+  executor: fleet_2
+  action: attack
+  target: HQ
+  trigger: red_count >= 30
+- event_id: E7
+  type: standby
+  executor: fleet_3
+  action: standby
+  target: south_base
+- event_id: E8
+  type: attack
+  executor: fleet_3
+  action: attack
+  target: HQ
+  trigger: red_count >= 30
+relations:
+- rel_id: R1
+  from: E1
+  to: E2
+  type: sequential
+- rel_id: R2
+  from: E2
+  to: E3
+  type: conditional
+  condition: red_count >= 30
+- rel_id: R3
+  from: E4
+  to: E5
+  type: sequential
+- rel_id: R4
+  from: E5
+  to: E6
+  type: conditional
+  condition: red_count >= 30
+- rel_id: R5
+  from: E7
+  to: E8
+  type: conditional
+  condition: red_count >= 30
+- rel_id: R6
+  from: E2
+  to: E8
+  type: conditional_trigger
+  condition: red_count >= 30
+- rel_id: R7
+  from: E5
+  to: E8
+  type: conditional_trigger
+  condition: red_count >= 30
+- rel_id: R8
+  from: E3
+  to: E8
+  type: sync_arrival
+- rel_id: R9
+  from: E6
+  to: E8
+  type: sync_arrival
+decomposition_gold:
+  segments:
+  - segment_id: fleet_1_solo
+    type: solo
+    executor: fleet_1
+    instruction: fleet_1从northwest_base飞往HQ_north，red_count<30时盘旋，>=30时佯攻HQ
+    events:
+    - E1
+    - E2
+    - E3
+    entry_deps: []
+    exit_event: E3
+    exit_condition: fleet_1 attacking HQ
+  - segment_id: fleet_2_solo
+    type: solo
+    executor: fleet_2
+    instruction: fleet_2从northeast_base飞往HQ_north，red_count<30时盘旋，>=30时佯攻HQ
+    events:
+    - E4
+    - E5
+    - E6
+    entry_deps: []
+    exit_event: E6
+    exit_condition: fleet_2 attacking HQ
+  - segment_id: fleet_3_solo
+    type: solo
+    executor: fleet_3
+    instruction: fleet_3在south_base待命，red_count>=30时出发攻击HQ
+    events:
+    - E7
+    - E8
+    entry_deps:
+    - fleet_1_solo
+    - fleet_2_solo
+    exit_event: E8
+    exit_condition: fleet_3 attacking HQ
+  topology:
+  - from: fleet_1_solo
+    to: fleet_3_solo
+    type: conditional_trigger
+  - from: fleet_2_solo
+    to: fleet_3_solo
+    type: conditional_trigger
+graph_gold:
+  nodes:
+  - id: N1
+    ref_event: E1
+    executor: fleet_1
+    action: fly_to
+    target: HQ_north
+    segment: fleet_1_solo
+  - id: N2
+    ref_event: E2
+    executor: fleet_1
+    action: loiter
+    target: HQ_north
+    segment: fleet_1_solo
+    condition: red_count < 30
+  - id: N3
+    ref_event: E3
+    executor: fleet_1
+    action: attack
+    target: HQ
+    segment: fleet_1_solo
+    trigger: red_count >= 30
+  - id: N4
+    ref_event: E4
+    executor: fleet_2
+    action: fly_to
+    target: HQ_north
+    segment: fleet_2_solo
+  - id: N5
+    ref_event: E5
+    executor: fleet_2
+    action: loiter
+    target: HQ_north
+    segment: fleet_2_solo
+    condition: red_count < 30
+  - id: N6
+    ref_event: E6
+    executor: fleet_2
+    action: attack
+    target: HQ
+    segment: fleet_2_solo
+    trigger: red_count >= 30
+  - id: N7
+    ref_event: E7
+    executor: fleet_3
+    action: standby
+    target: south_base
+    segment: fleet_3_solo
+  - id: N8
+    ref_event: E8
+    executor: fleet_3
+    action: attack
+    target: HQ
+    segment: fleet_3_solo
+    trigger: red_count >= 30
+  edges:
+  - from: N1
+    to: N2
+    type: sequential
+  - from: N2
+    to: N3
+    type: conditional
+    condition: red_count >= 30
+  - from: N4
+    to: N5
+    type: sequential
+  - from: N5
+    to: N6
+    type: conditional
+    condition: red_count >= 30
+  - from: N7
+    to: N8
+    type: conditional
+    condition: red_count >= 30
+  - from: N2
+    to: N8
+    type: conditional_trigger
+    condition: red_count >= 30
+  - from: N5
+    to: N8
+    type: conditional_trigger
+    condition: red_count >= 30
+  - from: N3
+    to: N8
+    type: sync_arrival
+  - from: N6
+    to: N8
+    type: sync_arrival
+  properties:
+    is_dag: true
+    num_sources: 3
+    num_sinks: 1
+    num_nodes: 8
+    num_edges: 9
+constraints_gold:
+- id: TC1
+  type: precedence
+  expr: start(N2) >= end(N1)
+  nodes:
+  - N1
+  - N2
+- id: TC2
+  type: precedence
+  expr: start(N3) >= end(N2)
+  nodes:
+  - N2
+  - N3
+- id: CC3
+  type: trigger
+  expr: red_count >= 30 => enabled(N3)
+  nodes:
+  - N3
+- id: TC4
+  type: precedence
+  expr: start(N5) >= end(N4)
+  nodes:
+  - N4
+  - N5
+- id: TC5
+  type: precedence
+  expr: start(N6) >= end(N5)
+  nodes:
+  - N5
+  - N6
+- id: CC6
+  type: trigger
+  expr: red_count >= 30 => enabled(N6)
+  nodes:
+  - N6
+- id: TC7
+  type: precedence
+  expr: start(N8) >= end(N7)
+  nodes:
+  - N7
+  - N8
+- id: CC8
+  type: trigger
+  expr: red_count >= 30 => enabled(N8)
+  nodes:
+  - N8
+- id: TC9
+  type: precedence
+  expr: start(N8) >= end(N2)
+  nodes:
+  - N2
+  - N8
+- id: TC11
+  type: precedence
+  expr: start(N8) >= end(N5)
+  nodes:
+  - N5
+  - N8
+- id: SC13
+  type: sync_arrival
+  expr: end(N3) == end(N6) == end(N8)
+  nodes:
+  - N3
+  - N6
+  - N8
+verification_gold:
+  satisfiable: true
+  failure_type: null
+  critical_path:
+  - N1
+  - N2
+  - N3
+  - N8
+  semantic_faithfulness:
+    entity_complete: true
+    topology_complete: true
+    no_forbidden_drift: true

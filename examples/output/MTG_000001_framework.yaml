@@ -1,0 +1,115 @@
+sample_id: MTG_000001
+framework_views:
+  commander_output:
+    fleets:
+    - fleet_1
+    - fleet_2
+    - fleet_3
+    segments:
+      fleet_1_solo:
+        type: solo
+        executor: fleet_1
+        instruction: fleet_1从northwest_base飞往HQ_north，red_count<30时盘旋，>=30时佯攻HQ
+        entry_deps: &id001 []
+        exit_declaration: fleet_1 attacking HQ
+      fleet_2_solo:
+        type: solo
+        executor: fleet_2
+        instruction: fleet_2从northeast_base飞往HQ_north，red_count<30时盘旋，>=30时佯攻HQ
+        entry_deps: &id002 []
+        exit_declaration: fleet_2 attacking HQ
+      fleet_3_solo:
+        type: solo
+        executor: fleet_3
+        instruction: fleet_3在south_base待命，red_count>=30时出发攻击HQ
+        entry_deps: &id003
+        - fleet_1_solo
+        - fleet_2_solo
+        exit_declaration: fleet_3 attacking HQ
+    topology:
+      fleet_1_solo -> fleet_3_solo: conditional_trigger
+      fleet_2_solo -> fleet_3_solo: conditional_trigger
+  planner_outputs:
+    fleet_1_solo:
+      meta:
+        segment_id: fleet_1_solo
+        type: solo
+        executor: fleet_1
+        nodes:
+        - T1_1
+        - T1_2
+        - T1_3
+        entry_node: T1_1
+        entry_deps: *id001
+        exit_node: T1_3
+        exit_condition: fleet_1 attacking HQ
+      code: "# === Segment: fleet_1_solo ===\nG.add_node(\"T1_1\", agent=\"fleet_1\"\
+        , action=\"fly_to\", target=\"HQ_north\")\nG.add_node(\"T1_2\", agent=\"fleet_1\"\
+        , action=\"loiter\", target=\"HQ_north\", condition_hold=\"red_count < 30\"\
+        )\nG.add_node(\"T1_3\", agent=\"fleet_1\", action=\"attack\", target=\"HQ\"\
+        )\nG.add_edge(\"T1_1\", \"T1_2\", rel=\"sequential\")\nG.add_edge(\"T1_2\"\
+        , \"T1_3\", rel=\"conditional\", condition=\"red_count >= 30\")\nfor t in\
+        \ ['T1_1', 'T1_2', 'T1_3']:\n    solver.add(start[t] >= 0)\n    solver.add(dur[t]\
+        \ > 0)\n    solver.add(end[t] == start[t] + dur[t])\nsolver.add(start[\"T1_2\"\
+        ] >= end[\"T1_1\"])\nsolver.add(start[\"T1_3\"] >= end[\"T1_2\"])"
+    fleet_2_solo:
+      meta:
+        segment_id: fleet_2_solo
+        type: solo
+        executor: fleet_2
+        nodes:
+        - T2_1
+        - T2_2
+        - T2_3
+        entry_node: T2_1
+        entry_deps: *id002
+        exit_node: T2_3
+        exit_condition: fleet_2 attacking HQ
+      code: "# === Segment: fleet_2_solo ===\nG.add_node(\"T2_1\", agent=\"fleet_2\"\
+        , action=\"fly_to\", target=\"HQ_north\")\nG.add_node(\"T2_2\", agent=\"fleet_2\"\
+        , action=\"loiter\", target=\"HQ_north\", condition_hold=\"red_count < 30\"\
+        )\nG.add_node(\"T2_3\", agent=\"fleet_2\", action=\"attack\", target=\"HQ\"\
+        )\nG.add_edge(\"T2_1\", \"T2_2\", rel=\"sequential\")\nG.add_edge(\"T2_2\"\
+        , \"T2_3\", rel=\"conditional\", condition=\"red_count >= 30\")\nfor t in\
+        \ ['T2_1', 'T2_2', 'T2_3']:\n    solver.add(start[t] >= 0)\n    solver.add(dur[t]\
+        \ > 0)\n    solver.add(end[t] == start[t] + dur[t])\nsolver.add(start[\"T2_2\"\
+        ] >= end[\"T2_1\"])\nsolver.add(start[\"T2_3\"] >= end[\"T2_2\"])"
+    fleet_3_solo:
+      meta:
+        segment_id: fleet_3_solo
+        type: solo
+        executor: fleet_3
+        nodes:
+        - T3_1
+        - T3_2
+        entry_node: T3_1
+        entry_deps: *id003
+        exit_node: T3_2
+        exit_condition: fleet_3 attacking HQ
+      code: "# === Segment: fleet_3_solo ===\nG.add_node(\"T3_1\", agent=\"fleet_3\"\
+        , action=\"standby\", target=\"south_base\")\nG.add_node(\"T3_2\", agent=\"\
+        fleet_3\", action=\"attack\", target=\"HQ\")\nG.add_edge(\"T3_1\", \"T3_2\"\
+        , rel=\"conditional\", condition=\"red_count >= 30\")\nfor t in ['T3_1', 'T3_2']:\n\
+        \    solver.add(start[t] >= 0)\n    solver.add(dur[t] > 0)\n    solver.add(end[t]\
+        \ == start[t] + dur[t])\nsolver.add(start[\"T3_2\"] >= end[\"T3_1\"])"
+  integration_output:
+    connection_edges:
+    - from_segment: fleet_1_solo
+      from_exit_node: T1_3
+      to_segment: fleet_3_solo
+      to_entry_node: T3_1
+      type: conditional_trigger
+    - from_segment: fleet_2_solo
+      from_exit_node: T2_3
+      to_segment: fleet_3_solo
+      to_entry_node: T3_1
+      type: conditional_trigger
+    connection_code: '# === 段间连接边（整合模块自动生成）===
+
+      G.add_edge("T1_3", "T3_1", rel="conditional_trigger")
+
+      solver.add(start["T3_1"] >= end["T1_3"])
+
+      G.add_edge("T2_3", "T3_1", rel="conditional_trigger")
+
+      solver.add(start["T3_1"] >= end["T2_3"])'
