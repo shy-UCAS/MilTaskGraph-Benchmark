@@ -1,0 +1,83 @@
+# ================================================================
+# MilTaskGraph 人工标注最小输入模板
+# 标注者只需填写本文件，运行转换脚本后自动生成完整sample
+# ================================================================
+
+sample_id: MTG_XXXXXX
+
+# ---- 元信息（人工填写）----
+meta:
+  difficulty: easy            # easy / medium / hard / adversarial
+  domain: multi_uav
+  language: zh
+  source_type: manual_designed
+  author: ""
+  phenomena: []               # 从枚举中选：multi_subject, cross_sentence_coreference,
+                              # implicit_subject, enumeration_expansion,
+                              # conditional_trigger, sync, barrier, split, merge,
+                              # simultaneous_arrival, loiter_until, nested_condition,
+                              # quantitative_threshold, implicit_coalition_boundary
+  scenario_type: attack       # attack / recon / escort / lure_and_strike / mixed
+
+# ---- 输入文本（人工填写）----
+input:
+  instruction_raw: |
+    在此填写原始自然语言指令。
+  instruction_normalized: |
+    在此填写规范化后的指令。要求：消除歧义，补足省略主语，统一实体命名。
+
+# ---- 语义锚定（人工填写）----
+grounding:
+  entities:
+    # 格式: {id: xxx, type: fleet/target/waypoint/base/region, mentions: [...]}
+    - {id: fleet_1, type: fleet, mentions: ["编队1"]}
+  aliases:
+    # 格式: {alias: "别名", canonical: "标准id"}
+    []
+  coreference:
+    # 格式: {mention: "指代词", refer_to: ["entity_id", ...], type: pronoun/collective/omitted_subject}
+    []
+  condition_slots:
+    # 格式: {cond_id: CND1, expression_nl: "自然语言条件", normalized_expr: "形式化条件"}
+    []
+  quantitative_slots:
+    # 格式: {name: xxx, value: 30, unit: uav}
+    []
+
+# ---- 原子事件（人工填写）----
+# 这是核心标注层：把指令拆解为最小可独立判定的动作单元
+# type枚举: move / attack / breakthrough / hold / wait / standby /
+#           feint_attack / observe / split / merge / rendezvous / retreat
+atomic_events:
+  - {event_id: E1, type: move, executor: fleet_1, action: fly_to, target: M1}
+
+# ---- 事件间关系（人工填写）----
+# type枚举: sequential / conditional / conditional_trigger / sync /
+#           sync_arrival / barrier / split / merge / parallel
+relations:
+  - {rel_id: R1, from: E1, to: E2, type: sequential}
+
+# ---- 段级分解（人工填写）----
+decomposition:
+  segments:
+    # type枚举: solo / coalition / global
+    - segment_id: fleet_1_solo
+      type: solo
+      executor: fleet_1                    # 单个或列表
+      instruction: "该段的规范化子指令"
+      events: [E1]                         # 该段包含的event_id列表
+      entry_deps: []                       # 前置依赖的segment_id列表
+      exit_event: E1                       # 出口事件
+      exit_condition: "fleet_1 arrived"    # 出口语义描述
+
+  topology:
+    # 段与段之间的连接关系
+    # type枚举: sync / barrier / conditional_trigger / sequential
+    - {from: fleet_1_solo, to: coalition_12, type: sync}
+
+# ---- 可满足性（人工判断）----
+satisfiable: true
+# 如果 false，填写失败类型:
+# temporal_conflict / entity_missing / constraint_unsat /
+# semantic_unfaithful / topology_error / split_merge_inconsistent
+failure_type: null

@@ -1,0 +1,357 @@
+sample_id: MTG_000002
+
+# ---- 元信息 ----
+meta:
+  difficulty: hard
+  domain: multi_uav
+  language: zh
+  source_type: manual_designed
+  author: "researcher"
+  phenomena:
+    - multi_subject
+    - cross_sentence_coreference    # "后续共同行动""所有人""同样的后续行动"
+    - implicit_subject              # "随后前往hq_2"省略主语
+    - enumeration_expansion         # "依次飞往hq_mark9、hq_mark8、hq_mark2、hq_mark4"
+    - sync                          # fleet_1与fleet_2在hq_mark7会合
+    - barrier                       # 所有集群在hq_2汇合后才执行最终突破
+    - implicit_coalition_boundary   # "一起共同执行"标志联合段开始
+    - loiter_until                  # fleet_2等待fleet_1到达
+  scenario_type: attack
+
+# ---- 输入文本 ----
+input:
+  instruction_raw: |
+    蓝方兵力分为四个集群,
+    1号集群首先独立进攻hq_mark6、随后飞往hq_mark7与2号集群会合形成大部队，
+    然后一起共同执行突破hq_mark1，然后突破hq_mark5，最后与其他编队汇聚到
+    hq_2后，所有人飞往hq_mark4完成最后的突破。
+    2号集群独立飞往hq_mark7,与1号集群会合后执行同样的后续行动。
+    3号集群独立依次飞往hq_mark9、hq_mark8、hq_mark2、hq_mark4完成突破，
+    随后前往hq_2与1、2、4号集群会合，后续共同行动。
+    4号集群独立飞往hq_mark10、hq_mark3执行突破任务后，汇聚到hq_2与1、3号
+    集群会合后，所有集群一起飞往hq_mark4完成突破。
+  instruction_normalized: |
+    fleet_1 从初始位置飞往 hq_mark6 执行突破，然后飞往 hq_mark7 与 fleet_2 会合；
+    fleet_2 从初始位置飞往 hq_mark7，若 fleet_1 未到达则执行机动等待；
+    fleet_1 与 fleet_2 在 hq_mark7 会合后形成 coalition_12，
+    coalition_12 依次突破 hq_mark1、突破 hq_mark5，然后飞往 hq_2；
+    fleet_3 从初始位置依次突破 hq_mark9、hq_mark8、hq_mark2、hq_mark4，
+    然后飞往 hq_2；
+    fleet_4 从初始位置依次突破 hq_mark10、hq_mark3，然后飞往 hq_2；
+    coalition_12、fleet_3、fleet_4 在 hq_2 汇合后，全部集群飞往 hq_mark4
+    执行最终突破。
+
+# ================================================================
+# grounding 语义锚定层
+# ================================================================
+grounding:
+  entities:
+    # ---- 编队 ----
+    - {id: fleet_1, type: fleet, mentions: ["1号集群", "编队1"]}
+    - {id: fleet_2, type: fleet, mentions: ["2号集群", "编队2"]}
+    - {id: fleet_3, type: fleet, mentions: ["3号集群", "编队3"]}
+    - {id: fleet_4, type: fleet, mentions: ["4号集群", "编队4"]}
+    # ---- 联合体（在指令中作为独立执行主体出现）----
+    - {id: coalition_12, type: coalition, mentions: ["大部队", "中队"]}
+    # ---- 目标点 ----
+    - {id: hq_mark6, type: target, mentions: ["hq_mark6"]}
+    - {id: hq_mark7, type: waypoint, mentions: ["hq_mark7"]}
+    - {id: hq_mark1, type: target, mentions: ["hq_mark1"]}
+    - {id: hq_mark5, type: target, mentions: ["hq_mark5"]}
+    - {id: hq_2, type: waypoint, mentions: ["hq_2"]}
+    - {id: hq_mark4, type: target, mentions: ["hq_mark4"]}
+    - {id: hq_mark9, type: target, mentions: ["hq_mark9"]}
+    - {id: hq_mark8, type: target, mentions: ["hq_mark8"]}
+    - {id: hq_mark2, type: target, mentions: ["hq_mark2"]}
+    - {id: hq_mark10, type: target, mentions: ["hq_mark10"]}
+    - {id: hq_mark3, type: target, mentions: ["hq_mark3"]}
+
+  aliases:
+    - {alias: "大部队", canonical: coalition_12}
+    - {alias: "所有人", canonical: coalition_all}
+    - {alias: "所有集群", canonical: coalition_all}
+    # "同样的后续行动" 不是实体别名，而是事件指代，在coreference中处理
+
+  coreference:
+    # ---- 集体指代 ----
+    - mention: "大部队"
+      refer_to: ["fleet_1", "fleet_2"]
+      type: collective
+      # 注: coalition_12 是由 fleet_1 + fleet_2 会合形成的
+
+    - mention: "所有人"
+      refer_to: ["fleet_1", "fleet_2", "fleet_3", "fleet_4"]
+      type: collective
+
+    - mention: "所有集群"
+      refer_to: ["fleet_1", "fleet_2", "fleet_3", "fleet_4"]
+      type: collective
+
+    - mention: "其他编队"
+      refer_to: ["fleet_3", "fleet_4"]
+      type: collective
+      # 出现在"最后与其他编队汇聚到hq_2"，此时说话视角是coalition_12
+
+    # ---- 省略主语恢复 ----
+    - mention: "随后前往hq_2"
+      refer_to: ["fleet_3"]
+      type: omitted_subject
+      # 出现在fleet_3段落末尾，省略了主语
+
+    - mention: "汇聚到hq_2"
+      refer_to: ["fleet_4"]
+      type: omitted_subject
+
+    # ---- 事件指代 ----
+    - mention: "同样的后续行动"
+      refer_to: ["coalition_12"]
+      type: shorthand
+      # 指的是coalition_12执行的 突破hq_mark1 → 突破hq_mark5 → 飞往hq_2 这一系列
+
+    - mention: "后续共同行动"
+      refer_to: ["coalition_all"]
+      type: shorthand
+      # 指的是全局最终突破hq_mark4
+
+  condition_slots:
+    - cond_id: CND1
+      expression_nl: "若1号集群未到达hq_mark7则2号集群执行机动等待"
+      normalized_expr: "fleet_1_arrived_at_hq_mark7 == false"
+      # 隐含条件：原文只说"与1号集群会合"，但fleet_2可能先到，需要等待
+
+  quantitative_slots: []
+    # 本条指令无数量阈值
+
+# ================================================================
+# atomic_events 原子事件层
+# ================================================================
+# 标注原则：
+#   - 每个独立的"飞往/突破/等待"都是一个event
+#   - "依次飞往A、B、C、D"展开为4个event
+#   - coalition行动中executor写列表
+#   - global行动executor写"all"或列表
+
+atomic_events:
+  # ---- fleet_1 独立段 ----
+  - event_id: E1
+    type: breakthrough
+    executor: fleet_1
+    action: attack
+    target: hq_mark6
+
+  - event_id: E2
+    type: move
+    executor: fleet_1
+    action: fly_to
+    target: hq_mark7
+
+  # ---- fleet_2 独立段 ----
+  - event_id: E3
+    type: move
+    executor: fleet_2
+    action: fly_to
+    target: hq_mark7
+
+  - event_id: E4
+    type: wait
+    executor: fleet_2
+    action: loiter
+    target: hq_mark7
+    condition: "fleet_1_arrived_at_hq_mark7 == false"
+    # fleet_2可能先到hq_mark7，需等待fleet_1
+
+  # ---- coalition_12 联合段（fleet_1+fleet_2会合后）----
+  - event_id: E5
+    type: breakthrough
+    executor: ["fleet_1", "fleet_2"]
+    action: attack
+    target: hq_mark1
+
+  - event_id: E6
+    type: breakthrough
+    executor: ["fleet_1", "fleet_2"]
+    action: attack
+    target: hq_mark5
+
+  - event_id: E7
+    type: move
+    executor: ["fleet_1", "fleet_2"]
+    action: fly_to
+    target: hq_2
+
+  # ---- fleet_3 独立段（列举展开为4个突破 + 1个飞往）----
+  - event_id: E8
+    type: breakthrough
+    executor: fleet_3
+    action: attack
+    target: hq_mark9
+
+  - event_id: E9
+    type: breakthrough
+    executor: fleet_3
+    action: attack
+    target: hq_mark8
+
+  - event_id: E10
+    type: breakthrough
+    executor: fleet_3
+    action: attack
+    target: hq_mark2
+
+  - event_id: E11
+    type: breakthrough
+    executor: fleet_3
+    action: attack
+    target: hq_mark4
+    # 注意: fleet_3在独立段中就攻击了hq_mark4，这和最终全局突破hq_mark4是两次
+
+  - event_id: E12
+    type: move
+    executor: fleet_3
+    action: fly_to
+    target: hq_2
+
+  # ---- fleet_4 独立段 ----
+  - event_id: E13
+    type: breakthrough
+    executor: fleet_4
+    action: attack
+    target: hq_mark10
+
+  - event_id: E14
+    type: breakthrough
+    executor: fleet_4
+    action: attack
+    target: hq_mark3
+
+  - event_id: E15
+    type: move
+    executor: fleet_4
+    action: fly_to
+    target: hq_2
+
+  # ---- global_final 全局段（所有集群汇合后）----
+  - event_id: E16
+    type: breakthrough
+    executor: ["fleet_1", "fleet_2", "fleet_3", "fleet_4"]
+    action: attack
+    target: hq_mark4
+
+# ================================================================
+# relations 事件间关系
+# ================================================================
+# 标注原则：
+#   - 段内顺序用 sequential
+#   - 段间会合用 sync（多个前驱必须都完成才能开始后继）
+#   - 全局汇合用 barrier（所有前驱段完成后才启动）
+
+relations:
+  # ---- fleet_1 段内 ----
+  - {rel_id: R1, from: E1, to: E2, type: sequential}
+    # fleet_1: 突破hq_mark6 → 飞往hq_mark7
+
+  # ---- fleet_2 段内 ----
+  - {rel_id: R2, from: E3, to: E4, type: sequential}
+    # fleet_2: 飞往hq_mark7 → 等待fleet_1
+
+  # ---- fleet_1/fleet_2 → coalition_12 会合 ----
+  - {rel_id: R3, from: E2, to: E5, type: sync}
+    # fleet_1到达hq_mark7 → 才能开始联合突破hq_mark1
+  - {rel_id: R4, from: E4, to: E5, type: sync}
+    # fleet_2等待完毕 → 才能开始联合突破hq_mark1
+
+  # ---- coalition_12 段内 ----
+  - {rel_id: R5, from: E5, to: E6, type: sequential}
+    # 联合: 突破hq_mark1 → 突破hq_mark5
+  - {rel_id: R6, from: E6, to: E7, type: sequential}
+    # 联合: 突破hq_mark5 → 飞往hq_2
+
+  # ---- fleet_3 段内（列举展开后的顺序链）----
+  - {rel_id: R7, from: E8, to: E9, type: sequential}
+  - {rel_id: R8, from: E9, to: E10, type: sequential}
+  - {rel_id: R9, from: E10, to: E11, type: sequential}
+  - {rel_id: R10, from: E11, to: E12, type: sequential}
+    # fleet_3: mark9 → mark8 → mark2 → mark4 → hq_2
+
+  # ---- fleet_4 段内 ----
+  - {rel_id: R11, from: E13, to: E14, type: sequential}
+  - {rel_id: R12, from: E14, to: E15, type: sequential}
+    # fleet_4: mark10 → mark3 → hq_2
+
+  # ---- 全局汇合屏障：三路汇入 global_final ----
+  - {rel_id: R13, from: E7, to: E16, type: barrier}
+    # coalition_12 到达hq_2 → 等待全员
+  - {rel_id: R14, from: E12, to: E16, type: barrier}
+    # fleet_3 到达hq_2 → 等待全员
+  - {rel_id: R15, from: E15, to: E16, type: barrier}
+    # fleet_4 到达hq_2 → 等待全员
+
+# ================================================================
+# decomposition 段级分解
+# ================================================================
+decomposition:
+  segments:
+    - segment_id: fleet_1_solo
+      type: solo
+      executor: fleet_1
+      instruction: "fleet_1独立进攻hq_mark6，随后飞往hq_mark7"
+      events: [E1, E2]
+      entry_deps: []
+      exit_event: E2
+      exit_condition: "fleet_1 arrived at hq_mark7"
+
+    - segment_id: fleet_2_solo
+      type: solo
+      executor: fleet_2
+      instruction: "fleet_2独立飞往hq_mark7，若fleet_1未到达则机动等待"
+      events: [E3, E4]
+      entry_deps: []
+      exit_event: E4
+      exit_condition: "fleet_2 ready at hq_mark7"
+
+    - segment_id: coalition_12
+      type: coalition
+      executor: ["fleet_1", "fleet_2"]
+      instruction: "fleet_1与fleet_2在hq_mark7会合后，联合突破hq_mark1，突破hq_mark5，飞往hq_2"
+      events: [E5, E6, E7]
+      entry_deps: [fleet_1_solo, fleet_2_solo]
+      exit_event: E7
+      exit_condition: "coalition_12 arrived at hq_2"
+
+    - segment_id: fleet_3_solo
+      type: solo
+      executor: fleet_3
+      instruction: "fleet_3独立依次突破hq_mark9、hq_mark8、hq_mark2、hq_mark4，然后飞往hq_2"
+      events: [E8, E9, E10, E11, E12]
+      entry_deps: []
+      exit_event: E12
+      exit_condition: "fleet_3 arrived at hq_2"
+
+    - segment_id: fleet_4_solo
+      type: solo
+      executor: fleet_4
+      instruction: "fleet_4独立依次突破hq_mark10、hq_mark3，然后飞往hq_2"
+      events: [E13, E14, E15]
+      entry_deps: []
+      exit_event: E15
+      exit_condition: "fleet_4 arrived at hq_2"
+
+    - segment_id: global_final
+      type: global
+      executor: ["fleet_1", "fleet_2", "fleet_3", "fleet_4"]
+      instruction: "所有集群在hq_2汇合后，飞往hq_mark4执行最终突破"
+      events: [E16]
+      entry_deps: [coalition_12, fleet_3_solo, fleet_4_solo]
+      exit_event: E16
+      exit_condition: "all fleets completed breakthrough at hq_mark4"
+
+  topology:
+    - {from: fleet_1_solo, to: coalition_12, type: sync}
+    - {from: fleet_2_solo, to: coalition_12, type: sync}
+    - {from: coalition_12, to: global_final, type: barrier}
+    - {from: fleet_3_solo, to: global_final, type: barrier}
+    - {from: fleet_4_solo, to: global_final, type: barrier}
+
+# ---- 可满足性 ----
+satisfiable: true
+failure_type: null

@@ -1,0 +1,18 @@
+[
+    {
+        "difficulty": "easy",
+        "description": "\n蓝方编队1从基地出发，首先飞往hq_mark1执行突破任务，\n完成后继续飞往hq_mark2执行第二次突破。\n编队2从基地出发，首先飞往hq_mark3执行突破，\n随后飞往hq_mark4完成最后的打击。\n两个编队各自独立行动，互不干扰。\n"
+    },
+    {
+        "difficulty": "easy",
+        "description": "\n蓝方分为两个编队。编队1从北面基地出发飞往集结点M1，\n编队2从南面基地出发飞往集结点M1。\n两个编队在M1完成会合后，联合对红方指挥所HQ发起突破。\n"
+    },
+    {
+        "difficulty": "easy",
+        "description": "\n蓝方编队A从西侧出发飞往汇合点P1，编队B从东侧出发飞往汇合点P1。\n两个编队在P1集结后形成联合编队，先突破红方前沿阵地hq_mark1，\n再突破纵深目标hq_mark2。\n"
+    },
+    {
+        "difficulty": "easy",
+        "description": "\n蓝方兵力分为两路。编队1从基地B1出发，依次突破hq_mark1和hq_mark2。\n编队2从基地B2出发，依次突破hq_mark3和hq_mark4。\n两路编队同时行动，各自独立完成各自的打击任务。\n"
+    }
+]

@@ -1,0 +1,22 @@
+[
+    {
+        "difficulty": "medium",
+        "description": "\n蓝方分为三个编队。编队1和编队2从北面两个方向接近红方阵地hq_mark1，\n负责消耗红方防御力量。如果红方投入超过20架无人机应对威胁，\n编队3立即从南面出击，直扑红方指挥所hq_mark2。\n"
+    },
+    {
+        "difficulty": "medium",
+        "description": "\n蓝方三个编队分别从西面、北面、东面三个方向出发，\n对红方目标hq_mark1实施三面夹击。三个编队必须同时抵达hq_mark1发起攻击，\n以确保红方无法集中力量逐一拦截。\n"
+    },
+    {
+        "difficulty": "medium",
+        "description": "\n蓝方编队1从基地B1出发飞往集结点M1，编队2从基地B2出发飞往集结点M1。\n两个编队在M1会合后形成联合编队，共同突破hq_mark1，然后突破hq_mark2。\n编队3全程独立行动，从基地B3出发依次突破hq_mark3和hq_mark4。\n"
+    },
+    {
+        "difficulty": "medium",
+        "description": "\n蓝方四个编队各自独立执行前期任务。编队1突破hq_mark1，编队2突破hq_mark2，\n编队3突破hq_mark3，编队4突破hq_mark4。四个编队完成各自任务后，\n全部前往集结点hq_mark5汇合，汇合完毕后所有编队一起飞往hq_mark6执行最终打击。     \n"
+    },
+    {
+        "difficulty": "medium",
+        "description": "\n蓝方分为两个编队。编队1从基地出发飞往目标区域附近的待命点W1，\n在W1上空盘旋等待，等待编队2执行完任务。\n编队2从另一基地出发独立执行对hq_mark2的突破打击任务，执行完毕之后通知编队1前往hq_mark2执行侦查打击效果。\n"
+    }
+]
